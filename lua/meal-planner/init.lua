@@ -35,7 +35,7 @@ local function recipe_names()
     return names
 end
 
-local function open_recipes_buf()
+function M.open_recipes()
     local bufnr = vim.fn.bufnr(RECIPES_BUFFER_NAME)
 
     if bufnr == -1 then
@@ -45,15 +45,10 @@ local function open_recipes_buf()
     end
 
     vim.api.nvim_set_option_value("modifiable", true, { buf = bufnr })
-    local names = recipe_names()
-    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, names)
+    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, recipe_names())
     vim.api.nvim_set_option_value("modifiable", false, { buf = bufnr })
 
     vim.api.nvim_set_current_buf(bufnr)
-end
-
-function M.open_recipes()
-    open_recipes_buf()
 end
 
 function M.new_recipe(name)

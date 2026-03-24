@@ -1,11 +1,25 @@
-vim.api.nvim_create_user_command("MealPlanner", function()
-    require("meal-planner").open()
-end, {})
+local subcommands = {
+    open = function(_args)
+        require("meal-planner").open()
+    end,
+    recipes = function(_args)
+        require("meal-planner").open_recipes()
+    end,
+    ["new-recipe"] = function(args)
+        require("meal-planner").new_recipe(args[1])
+    end,
+}
 
-vim.api.nvim_create_user_command("MealPlannerRecipes", function()
-    require("meal-planner").open_recipes()
-end, {})
+vim.api.nvim_create_user_command("MealPlanner", function(opts)
+    local fargs = opts.fargs
+    local subcmd = fargs[1]
+    local args = vim.list_slice(fargs, 2)
+    local handler = subcommands[subcmd]
 
-vim.api.nvim_create_user_command("MealPlannerNewRecipe", function(opts)
-    require("meal-planner").new_recipe(opts.args)
-end, { nargs = 1 })
+    if not handler then
+        vim.notify("MealPlanner: unknown subcommand: " .. tostring(subcmd), vim.log.levels.ERROR)
+        return
+    end
+
+    handler(args)
+end, { nargs = "+" })
