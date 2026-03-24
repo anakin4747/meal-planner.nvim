@@ -43,9 +43,24 @@ describe("MealPlanner month", function()
         vim.cmd("MealPlanner month 2026-03")
         local bufnr = vim.fn.bufnr("meal-planner-view")
         local content = table.concat(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false), "\n")
-        for _, day in ipairs({ "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }) do
+        for _, day in ipairs({ "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }) do
             assert.is_truthy(content:find(day))
         end
+    end)
+
+    it("renders Sun as the first column", function()
+        vim.cmd("MealPlanner month 2026-03")
+        local bufnr = vim.fn.bufnr("meal-planner-view")
+        local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+        local header_line = nil
+        for _, line in ipairs(lines) do
+            if line:find("Sun") and line:find("Mon") then
+                header_line = line
+                break
+            end
+        end
+        assert.is_not_nil(header_line)
+        assert.is_truthy(header_line:find("Sun") < header_line:find("Mon"))
     end)
 
     it("renders day numbers for each day of the month", function()
@@ -74,18 +89,16 @@ describe("MealPlanner month", function()
         vim.cmd("MealPlanner month 2026-03")
         local bufnr = vim.fn.bufnr("meal-planner-view")
         local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-        -- Find the row containing "1" as a day number; it should be the first calendar row
-        -- Sunday is the last (7th) column. The line with "1" must have empty Mon-Sat cells.
         local day_row = nil
         for _, line in ipairs(lines) do
-            if line:match("%f[%d]1%f[%D]") and not line:find("Mon") then
+            if line:match("%f[%d]1%f[%D]") and not line:find("Sun") then
                 day_row = line
                 break
             end
         end
         assert.is_not_nil(day_row)
-        -- The "1" should appear at the Sun position (end of the line)
+        -- With Sun-first, col 1 is Sunday so "1" should appear near the start of the line
         local sun_pos = day_row:find("%f[%d]1%f[%D]")
-        assert.is_truthy(sun_pos > (#day_row / 2))
+        assert.is_truthy(sun_pos <= (#day_row / 7) + 1)
     end)
 end)

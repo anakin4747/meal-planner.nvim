@@ -57,9 +57,25 @@ describe("MealPlanner week", function()
         vim.cmd("MealPlanner week 2026-W13")
         local bufnr = vim.fn.bufnr("meal-planner-view")
         local content = table.concat(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false), "\n")
-        for _, day in ipairs({ "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }) do
+        for _, day in ipairs({ "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }) do
             assert.is_truthy(content:find(day))
         end
+    end)
+
+    it("renders Sun as the first day column", function()
+        vim.cmd("MealPlanner week 2026-W13")
+        local bufnr = vim.fn.bufnr("meal-planner-view")
+        -- The column header line is after the blank line following the week header
+        local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+        local header_line = nil
+        for _, line in ipairs(lines) do
+            if line:find("Sun") and line:find("Mon") then
+                header_line = line
+                break
+            end
+        end
+        assert.is_not_nil(header_line)
+        assert.is_truthy(header_line:find("Sun") < header_line:find("Mon"))
     end)
 
     it("renders meal values from the plan file", function()
