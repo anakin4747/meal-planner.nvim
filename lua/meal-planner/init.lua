@@ -6,7 +6,12 @@ local VIEW_BUFFER_NAME = "meal-planner-view"
 
 local MEALS = { "Breakfast", "Lunch", "Dinner", "Snacks" }
 local DAY_NAMES = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" }
-local DAY_ABBR = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+-- Sunday-first column order
+local DAY_ABBR = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
+-- Map os.date("%u") value (1=Mon..7=Sun) to Sun-first column index (1=Sun..7=Sat)
+local WDAY_TO_COL = { 2, 3, 4, 5, 6, 7, 1 }
+-- Map Sun-first column index to day offset from Monday (Mon=0..Sun=6)
+local COL_TO_MON_OFFSET = { 6, 0, 1, 2, 3, 4, 5 }
 local MONTH_NAMES = {
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -144,13 +149,13 @@ end
 
 local function render_week(week_str)
     local monday_ts = week_monday(week_str)
-    -- Build per-day plan data: { [1..7] = { breakfast=..., ... } }
+    -- Build per-column plan data keyed by Sun-first column index
     local day_data = {}
-    for i = 0, 6 do
-        local ts = monday_ts + i * 86400
+    for col = 1, 7 do
+        local ts = monday_ts + COL_TO_MON_OFFSET[col] * 86400
         local wk = iso_week(ts)
         local plan = load_plan(wk)
-        day_data[i + 1] = plan[weekday_lower(ts)] or {}
+        day_data[col] = plan[weekday_lower(ts)] or {}
     end
 
     -- Header row: label col + 7 day abbreviations
@@ -225,9 +230,9 @@ local function render_month(month_str)
 
     for day = 1, total_days do
         local ts = os.time({ year = y, month = m, day = day, hour = 12 })
-        local col = tonumber(os.date("%u", ts)) -- 1=Mon, 7=Sun
+        local col = WDAY_TO_COL[tonumber(os.date("%u", ts))]
 
-        -- When we reach Monday (col 1) and it's not day 1, flush the previous row
+        -- When we reach Sunday (col 1) and it's not day 1, flush the previous row
         if col == 1 and day > 1 then
             flush_row()
         end
