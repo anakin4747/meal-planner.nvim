@@ -1,7 +1,34 @@
 
-- create a ex command in Neovim for launching the meal planner plugin
-- This ex command should open up a special buffer for meal planning
-- come up with some ideas for how I can plan meals from inside neovim for the
-  next few months of my life
-- give me ideas how the plugin can consume local deals from walmart, amazon,
-  etc. to get the best deals on food.
+## Meal planning ideas
+
+Ways to plan meals inside neovim for the next few months:
+
+- Weekly meal plan buffer: a 7-day grid showing breakfast/lunch/dinner slots,
+  navigable with standard vim motions.
+- Each slot can reference a recipe by name from the local recipes database.
+- A `:MealPlannerWeek` command to open the current week's plan.
+- Plans stored as YAML files (one per week) so they are source controllable and
+  diffable.
+- A `:MealPlannerShoppingList` command that aggregates ingredients from all
+  recipes in the current week's plan into a deduplicated shopping list buffer.
+
+## Local deals ideas
+
+How the plugin could surface deals from retailers:
+
+- A configurable list of shell commands or URLs that return JSON deal data
+  (e.g. Kroger public API, Flipp API, or a user-supplied scraper script).
+- A `:MealPlannerDeals` command that runs the configured fetcher and opens a
+  buffer listing deals relevant to ingredients in the current week's plan.
+- Deals data cached locally (e.g. `~/.local/share/nvim/meal-planner/deals/`)
+  with a configurable TTL so network calls are not made on every open.
+- No credentials stored in the plugin; users supply their own API keys via
+  environment variables or a local config file excluded from source control.
+
+## Recipes database
+
+- provide a way to curate a recipes database that can be source controlled
+- Recipes stored as individual YAML files under a configurable directory
+  (default: `~/.config/nvim/meal-planner/recipes/`).
+- A `:MealPlannerRecipes` command to browse the recipes database in a buffer.
+- A `:MealPlannerNewRecipe` command to create a new recipe file from a template.
