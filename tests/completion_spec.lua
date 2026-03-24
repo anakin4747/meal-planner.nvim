@@ -1,0 +1,27 @@
+describe("MealPlanner completion", function()
+    it("completes all subcommands when no prefix is given", function()
+        local results = vim.fn.getcompletion("MealPlanner ", "cmdline")
+        table.sort(results)
+        assert.same({ "day", "month", "new-recipe", "open", "recipes", "week" }, results)
+    end)
+
+    it("filters subcommands by prefix", function()
+        local results = vim.fn.getcompletion("MealPlanner w", "cmdline")
+        assert.same({ "week" }, results)
+    end)
+
+    it("returns multiple matches for a shared prefix", function()
+        local results = vim.fn.getcompletion("MealPlanner r", "cmdline")
+        assert.same({ "recipes" }, results)
+    end)
+
+    it("returns no matches for an unrecognised prefix", function()
+        local results = vim.fn.getcompletion("MealPlanner z", "cmdline")
+        assert.same({}, results)
+    end)
+
+    it("does not complete after the subcommand has been typed", function()
+        local results = vim.fn.getcompletion("MealPlanner day ", "cmdline")
+        assert.same({}, results)
+    end)
+end)
