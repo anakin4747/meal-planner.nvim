@@ -1,0 +1,4 @@
+.PHONY: test
+
+test:
+	nix develop --command nvim --headless -c "PlenaryBustedDirectory tests"
