@@ -2,7 +2,7 @@ local M = {}
 
 local BUFFER_NAME = "meal-planner"
 
-local function open_buffer()
+function M.open()
     local bufnr = vim.fn.bufnr(BUFFER_NAME)
 
     if bufnr == -1 then
@@ -12,10 +12,6 @@ local function open_buffer()
     end
 
     vim.api.nvim_set_current_buf(bufnr)
-end
-
-function M.setup(opts)
-    vim.api.nvim_create_user_command("MealPlanner", open_buffer, {})
 end
 
 return M
