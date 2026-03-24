@@ -8,6 +8,15 @@ local subcommands = {
     ["new-recipe"] = function(args)
         require("meal-planner").new_recipe(args[1])
     end,
+    day = function(args)
+        require("meal-planner").open_day(args[1])
+    end,
+    week = function(args)
+        require("meal-planner").open_week(args[1])
+    end,
+    month = function(args)
+        require("meal-planner").open_month(args[1])
+    end,
 }
 
 vim.api.nvim_create_user_command("MealPlanner", function(opts)
