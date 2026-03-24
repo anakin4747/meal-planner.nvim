@@ -19,6 +19,20 @@ local subcommands = {
     end,
 }
 
+local function complete(arglead, cmdline, _)
+    if cmdline:match("^MealPlanner%s+%S+%s") then
+        return {}
+    end
+    local matches = {}
+    for name in pairs(subcommands) do
+        if name:sub(1, #arglead) == arglead then
+            table.insert(matches, name)
+        end
+    end
+    table.sort(matches)
+    return matches
+end
+
 vim.api.nvim_create_user_command("MealPlanner", function(opts)
     local fargs = opts.fargs
     local subcmd = fargs[1]
@@ -31,4 +45,4 @@ vim.api.nvim_create_user_command("MealPlanner", function(opts)
     end
 
     handler(args)
-end, { nargs = "+" })
+end, { nargs = "+", complete = complete })
