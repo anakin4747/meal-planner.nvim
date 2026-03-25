@@ -17,6 +17,9 @@ local subcommands = {
     month = function(args)
         require("meal-planner").open_month(args[1])
     end,
+    sync = function(_args)
+        require("meal-planner").sync_recipes()
+    end,
 }
 
 local function complete(arglead, cmdline, _)

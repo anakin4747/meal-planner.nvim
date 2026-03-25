@@ -21,7 +21,9 @@ local MONTH_NAMES = {
 
 local config = {
     recipes_dir = vim.fn.stdpath("config") .. "/meal-planner/recipes",
-    plans_dir = vim.fn.stdpath("config") .. "/meal-planner/plans",
+    plans_dir   = vim.fn.stdpath("config") .. "/meal-planner/plans",
+    db_path     = vim.fn.stdpath("data") .. "/meal-planner/recipes.db",
+    data_repo   = vim.fn.stdpath("data") .. "/meal-planner/data-repo",
 }
 
 function M.setup(opts)
@@ -381,6 +383,37 @@ function M.new_recipe(name)
     vim.fn.mkdir(config.recipes_dir, "p")
     vim.fn.writefile({ "name: " .. name, "ingredients: []", "instructions: []" }, path)
     vim.cmd("edit " .. vim.fn.fnameescape(path))
+end
+
+-- ---------------------------------------------------------------------------
+-- Database helpers
+-- ---------------------------------------------------------------------------
+
+local function get_db()
+    return require("meal-planner.db").new(config.db_path)
+end
+
+local function get_sync()
+    return require("meal-planner.sync").new(config.db_path, config.data_repo)
+end
+
+-- ---------------------------------------------------------------------------
+-- sync: export SQL dump and commit+push to the data repo
+-- ---------------------------------------------------------------------------
+
+function M.sync_recipes()
+    local sync = get_sync()
+    sync:export()
+    local db    = get_db()
+    local count = db:count_meals()
+    local msg   = string.format("chore: sync recipes (%d meals)", count)
+    local ok    = sync:commit(msg)
+    if not ok then
+        vim.notify("MealPlanner: nothing to sync (no changes)", vim.log.levels.INFO)
+        return
+    end
+    sync:push()
+    vim.notify("MealPlanner: synced and pushed to " .. config.data_repo, vim.log.levels.INFO)
 end
 
 return M

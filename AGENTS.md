@@ -15,6 +15,8 @@
 - **No Secrets:** Never commit passwords or API keys.
 - **Whitespace:** Never leave trailing whitespace
 - **Atomic:** Always ensure your commits are logical atomic units
+- **signed-off-by:** Add a signed off by git tag with the model name for every
+  commit created by you.
 
 Commit every logical atomic addition or change using git. Each commit should
 represent one coherent unit of work (e.g. add a helper function, fix a bug,
@@ -45,6 +47,7 @@ codebase. Always reuse the code in the codebase when possible.
 
 Always implement the simplest solution to pass the test.
 
+
 ## Code review
 
 After creating a commit code review your work. Ensure your changes fit the Best
@@ -66,10 +69,3 @@ Ask the following questions to see how the code can be made cleaner:
 - Did you add anything extra functionality that doesn't have a corresponding
   test?
 
-
-# TODOs
-
-- use nix flakes to define the build environment
-- create the boilerplate for a neovim plugin that is tested with plenary-busted
-- create a makefile that has the default target of running the tests inside the
-  nix build environment

@@ -2,7 +2,7 @@ describe("MealPlanner completion", function()
     it("completes all subcommands when no prefix is given", function()
         local results = vim.fn.getcompletion("MealPlanner ", "cmdline")
         table.sort(results)
-        assert.same({ "day", "month", "new-recipe", "open", "recipes", "week" }, results)
+        assert.same({ "day", "month", "new-recipe", "open", "recipes", "sync", "week" }, results)
     end)
 
     it("filters subcommands by prefix", function()
