@@ -12,6 +12,8 @@ local DAY_ABBR = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
 local WDAY_TO_COL = { 2, 3, 4, 5, 6, 7, 1 }
 -- Map Sun-first column index to day offset from Monday (Mon=0..Sun=6)
 local COL_TO_MON_OFFSET = { 6, 0, 1, 2, 3, 4, 5 }
+-- Map Sun-first column index (1=Sun..7=Sat) to DAY_NAMES index (1=Mon..7=Sun)
+local COL_TO_DAY_IDX = { 7, 1, 2, 3, 4, 5, 6 }
 local MONTH_NAMES = {
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -87,11 +89,59 @@ local function load_plan(week_str)
     return plan
 end
 
+local COL_W = 10 -- width of each day/cell column
+
+local function pad(s, w)
+    s = s or ""
+    if #s > w then
+        return s:sub(1, w)
+    end
+    return s .. string.rep(" ", w - #s)
+end
+
 -- ---------------------------------------------------------------------------
 -- View buffer helpers
 -- ---------------------------------------------------------------------------
 
-local function set_view(lines)
+-- Open week_str.md, creating it with a template if needed, and jump to
+-- the ## Dayname heading.
+local function open_plan_at_day(week_str, day_name)
+    local path = config.plans_dir .. "/" .. week_str .. ".md"
+    vim.fn.mkdir(config.plans_dir, "p")
+    if vim.fn.filereadable(path) == 0 then
+        vim.fn.writefile({ "# " .. week_str, "" }, path)
+    end
+    vim.cmd("edit " .. vim.fn.fnameescape(path))
+    -- Search for the ## Dayname heading and jump to it
+    local target = "## " .. day_name
+    local bufnr = vim.api.nvim_get_current_buf()
+    local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+    for i, line in ipairs(lines) do
+        if line == target then
+            vim.api.nvim_win_set_cursor(0, { i, 0 })
+            return
+        end
+    end
+    -- Heading not found: append it and jump there
+    table.insert(lines, "")
+    table.insert(lines, target)
+    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
+    vim.cmd("write")
+    vim.api.nvim_win_set_cursor(0, { #lines, 0 })
+end
+
+-- Determine which day column the cursor is in for the week view.
+-- Week view layout: label(COL_W) + Sun(COL_W) + Mon(COL_W) + ...
+-- Returns day name string or nil if cursor is in the label column.
+local function week_col_to_day(col)
+    local idx = math.floor(col / COL_W) -- 0=label, 1=Sun, 2=Mon, ...7=Sat
+    if idx == 0 or idx > 7 then
+        return nil
+    end
+    return DAY_NAMES[COL_TO_DAY_IDX[idx]]
+end
+
+local function set_view(lines, on_enter)
     local bufnr = vim.fn.bufnr(VIEW_BUFFER_NAME)
     if bufnr == -1 then
         bufnr = vim.api.nvim_create_buf(true, true)
@@ -101,6 +151,12 @@ local function set_view(lines)
     vim.api.nvim_set_option_value("modifiable", true, { buf = bufnr })
     vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
     vim.api.nvim_set_option_value("modifiable", false, { buf = bufnr })
+    if on_enter then
+        vim.api.nvim_buf_set_keymap(bufnr, "n", "<CR>", "", {
+            noremap = true,
+            callback = on_enter,
+        })
+    end
     vim.api.nvim_set_current_buf(bufnr)
 end
 
@@ -137,16 +193,6 @@ end
 -- Week and month views
 -- ---------------------------------------------------------------------------
 
-local COL_W = 10 -- width of each day/cell column
-
-local function pad(s, w)
-    s = s or ""
-    if #s > w then
-        return s:sub(1, w)
-    end
-    return s .. string.rep(" ", w - #s)
-end
-
 local function render_week(week_str)
     local monday_ts = week_monday(week_str)
     -- Build per-column plan data keyed by Sun-first column index
@@ -177,7 +223,15 @@ local function render_week(week_str)
 end
 
 function M.open_week(week_str)
-    set_view(render_week(week_str or iso_week(os.time())))
+    week_str = week_str or iso_week(os.time())
+    local lines = render_week(week_str)
+    set_view(lines, function()
+        local col = vim.api.nvim_win_get_cursor(0)[2]
+        local day_name = week_col_to_day(col)
+        if day_name then
+            open_plan_at_day(week_str, day_name)
+        end
+    end)
 end
 
 local function days_in_month(y, m)
@@ -252,7 +306,30 @@ local function render_month(month_str)
 end
 
 function M.open_month(month_str)
-    set_view(render_month(month_str or os.date("%Y-%m")))
+    month_str = month_str or os.date("%Y-%m")
+    local lines = render_month(month_str)
+    set_view(lines, function()
+        local cursor = vim.api.nvim_win_get_cursor(0)
+        local row, col = cursor[1], cursor[2]
+        local col_idx = math.floor(col / COL_W) + 1 -- 1=Sun..7=Sat
+        -- Calendar data starts at row 4 (header=1, blank=2, day-abbr=3).
+        -- Each week occupies 2 rows: number row then meal row.
+        -- Determine which week-row block we're in (0-indexed).
+        if row < 4 then return end
+        local week_row = math.floor((row - 4) / 2) -- 0-indexed week block
+        -- Find the day number by reading the number row for this block
+        local num_row_idx = 4 + week_row * 2 -- 1-indexed buffer line
+        local num_line = lines[num_row_idx]
+        if not num_line then return end
+        local cell_str = num_line:sub(col_idx * COL_W - COL_W + 1, col_idx * COL_W)
+        local day_num = tonumber(cell_str:match("(%d+)"))
+        if not day_num then return end
+        local y, m = month_str:match("^(%d%d%d%d)-(%d%d)$")
+        local ts = os.time({ year = tonumber(y), month = tonumber(m), day = day_num, hour = 12 })
+        local week_str = iso_week(ts)
+        local day_name = DAY_NAMES[tonumber(os.date("%u", ts))]
+        open_plan_at_day(week_str, day_name)
+    end)
 end
 
 -- ---------------------------------------------------------------------------
